@@ -1209,16 +1209,18 @@ func TestGetInterfaceNameByIPWithHooks(t *testing.T) {
 			expectedInterfaceCalls: 1,
 		},
 		{
-			name:       "address error",
+			name:       "address error is skipped",
 			ip:         net.ParseIP("2001:db8::2"),
-			interfaces: []net.Interface{{Name: "broken0"}},
+			interfaces: []net.Interface{{Name: "broken0"}, {Name: "match0"}},
 			addressErrors: map[string]error{
 				"broken0": addressError,
 			},
-			expectedError:          addressError,
-			expectedErrorMessage:   "failed to list addresses for interface broken0: synthetic address lookup failure",
+			addrs: map[string][]net.Addr{
+				"match0": {&net.IPNet{IP: net.ParseIP("2001:db8::2")}},
+			},
+			expected:               "match0",
 			expectedInterfaceCalls: 1,
-			expectedAddressCalls:   1,
+			expectedAddressCalls:   2,
 		},
 		{
 			name:       "match",

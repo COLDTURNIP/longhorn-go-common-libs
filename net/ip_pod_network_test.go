@@ -9,7 +9,7 @@ import (
 )
 
 // podNetworkTestLookups returns the interface lookups that
-// GetIPForPodNetworkByFamily uses, built on the given fake interfaces. An
+// GetClusterNetworkIPByFamily uses, built on the given fake interfaces. An
 // interface in addrErrs fails to return its addresses.
 func podNetworkTestLookups(ifaces map[string][]string, order []string, addrErrs map[string]error) (func(string) ([]net.Addr, error), func(net.IP) (string, error)) {
 	listInterfaces := func() ([]net.Interface, error) {
@@ -42,7 +42,7 @@ func podNetworkTestLookups(ifaces map[string][]string, order []string, addrErrs 
 	return interfaceAddrs, interfaceNameByIP
 }
 
-func TestGetIPForPodNetworkByFamilySelection(t *testing.T) {
+func TestGetIPForPodNetwork(t *testing.T) {
 	// The storage network interface is first and holds addresses of both
 	// families, but it does not hold POD_IP, so its addresses are never
 	// returned. The addresses of broken0 cannot be read, so it is skipped.
@@ -68,7 +68,7 @@ func TestGetIPForPodNetworkByFamilySelection(t *testing.T) {
 		{name: "no usable address of the family on the POD_IP interface", family: IPFamilyIPv6, podIP: "203.0.113.7",
 			errText: `no usable ipv6 address found on pod network for pod IP "203.0.113.7"`},
 		{name: "POD_IP on no interface", family: IPFamilyIPv6, podIP: "192.0.2.99",
-			errText: `no usable ipv6 address found on pod network for pod IP "192.0.2.99"`},
+			errText: `pod IP "192.0.2.99" is not on any network interface`},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -85,7 +85,7 @@ func TestGetIPForPodNetworkByFamilySelection(t *testing.T) {
 	}
 }
 
-func TestGetIPForPodNetworkByFamilyArguments(t *testing.T) {
+func TestGetClusterNetworkIPByFamily(t *testing.T) {
 	testCases := []struct {
 		name    string
 		family  IPFamily
@@ -100,7 +100,7 @@ func TestGetIPForPodNetworkByFamilyArguments(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv(EnvPodIP, testCase.podIP)
-			ip, err := GetIPForPodNetworkByFamily(testCase.family)
+			ip, err := GetClusterNetworkIPByFamily(testCase.family)
 			assert.EqualError(t, err, testCase.errText)
 			assert.Empty(t, ip)
 		})

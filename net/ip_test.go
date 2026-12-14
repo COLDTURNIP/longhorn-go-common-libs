@@ -1356,23 +1356,33 @@ func TestGetIPForPodNetwork(t *testing.T) {
 }
 
 func TestGetClusterNetworkIPByFamily(t *testing.T) {
+	// POD_IP of the requested family is returned before any interface
+	// lookup, so the success rows do not depend on the host interfaces.
 	testCases := []struct {
-		name    string
-		family  IPFamily
-		podIP   string
-		errText string
+		name     string
+		family   IPFamily
+		podIP    string
+		expected string
+		errText  string
 	}{
 		{name: "unspecified family", family: IPFamilyUnspecified, podIP: "192.0.2.10", errText: `invalid explicit IP family ""`},
 		{name: "invalid family", family: IPFamily("bogus"), podIP: "192.0.2.10", errText: `invalid explicit IP family "bogus"`},
 		{name: "no POD_IP", family: IPFamilyIPv6, errText: "cannot select ipv6 address without POD_IP"},
 		{name: "invalid POD_IP", family: IPFamilyIPv4, podIP: "invalid", errText: `invalid POD_IP "invalid"`},
+		{name: "ipv4 POD_IP is returned", family: IPFamilyIPv4, podIP: "192.0.2.10", expected: "192.0.2.10"},
+		{name: "ipv6 POD_IP in canonical form", family: IPFamilyIPv6, podIP: "2001:DB8::0:10", expected: "2001:db8::10"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv(EnvPodIP, testCase.podIP)
 			ip, err := GetClusterNetworkIPByFamily(testCase.family)
-			assert.EqualError(t, err, testCase.errText)
-			assert.Empty(t, ip)
+			if testCase.errText != "" {
+				assert.EqualError(t, err, testCase.errText)
+				assert.Empty(t, ip)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, testCase.expected, ip)
 		})
 	}
 }

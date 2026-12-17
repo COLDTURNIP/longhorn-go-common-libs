@@ -1367,7 +1367,7 @@ func TestGetClusterNetworkIPByFamily(t *testing.T) {
 	}{
 		{name: "unspecified family", family: IPFamilyUnspecified, podIP: "192.0.2.10", errText: `invalid explicit IP family ""`},
 		{name: "invalid family", family: IPFamily("bogus"), podIP: "192.0.2.10", errText: `invalid explicit IP family "bogus"`},
-		{name: "no POD_IP", family: IPFamilyIPv6, errText: "cannot select ipv6 address without POD_IP"},
+		{name: "no POD_IP", family: IPFamilyIPv6, errText: `invalid POD_IP ""`},
 		{name: "invalid POD_IP", family: IPFamilyIPv4, podIP: "invalid", errText: `invalid POD_IP "invalid"`},
 		{name: "ipv4 POD_IP is returned", family: IPFamilyIPv4, podIP: "192.0.2.10", expected: "192.0.2.10"},
 		{name: "ipv6 POD_IP in canonical form", family: IPFamilyIPv6, podIP: "2001:DB8::0:10", expected: "2001:db8::10"},
